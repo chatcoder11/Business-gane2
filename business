@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Business Game</title>
+<style>
+    body { font-family: sans-serif; padding: 10px; background: #f0f0f0; }
+    button { padding: 10px; margin: 5px; width: 100%; }
+    #log { width: 100%; height: 200px; overflow-y: scroll; background: white; padding: 5px; border: 1px solid #ccc; }
+    .popup { background: white; padding: 10px; border: 1px solid #333; position: fixed; top: 20%; left: 50%; transform: translateX(-50%); z-index: 1000; }
+</style>
+</head>
+<body>
+
+<h2>💼 Business Game</h2>
+<p id="info"></p>
+
+<button onclick="advanceTime()">Advance Time</button>
+<button onclick="showMap()">Show Map</button>
+<button onclick="hireStaff()">Hire Staff</button>
+<button onclick="buyResources()">Buy Resources</button>
+<button onclick="saveGame()">Save Game</button>
+<button onclick="loadGame()">Load Game</button>
+
+<h3>Log:</h3>
+<div id="log"></div>
+
+<script>
+// ---------------- Game Data ----------------
+let game = {
+    money: 50000,
+    daysPassed: 0,
+    locations: {
+        "New York": { locals: [] },
+        "London": { locals: [] },
+        "Tokyo": { locals: [] }
+    }
+};
+
+const locationNames = Object.keys(game.locations);
+
+// ---------------- Helper Functions ----------------
+function updateInfo() {
+    document.getElementById('info').innerText = `💰 Money: ${game.money} | Days passed: ${game.daysPassed}`;
+}
+
+function log(message) {
+    let logDiv = document.getElementById('log');
+    logDiv.innerHTML += message + "<br>";
+    logDiv.scrollTop = logDiv.scrollHeight;
+}
+
+// ---------------- Game Functions ----------------
+function advanceTime() {
+    let days = prompt("Enter number of days to advance:", "1");
+    if (!days || isNaN(days)) return;
+    days = parseInt(days);
+
+    game.daysPassed += days;
+
+    // Costs
+    let staffCost = 0, resourceCost = 0, income = 0;
+    for (let loc of Object.values(game.locations)) {
+        for (let local of loc.locals) {
+            staffCost += local.employees.length * 100 * days;
+            resourceCost += local.resources * 50 * days;
+            income += local.employees.length * local.resources * 150 * days;
+        }
+    }
+
+    game.money += income - (staffCost + resourceCost);
+
+    updateInfo();
+    log(`Time advanced by ${days} days.`);
+    if (staffCost + resourceCost > 0) log(`Costs: Staff $${staffCost}, Resources $${resourceCost}`);
+    if (income > 0) log(`Income earned: $${income}`);
+}
+
+function showMap() {
+    let popup = document.createElement('div');
+    popup.className = 'popup';
+    popup.innerHTML = "<h3>🌍 Game Map</h3>";
+    locationNames.forEach(loc => {
+        let btn = document.createElement('button');
+        btn.innerText = loc;
+        btn.onclick = () => { showLocals(loc); document.body.removeChild(popup); };
+        popup.appendChild(btn);
+    });
+    let closeBtn = document.createElement('button');
+    closeBtn.innerText = "Close";
+    closeBtn.onclick = () => document.body.removeChild(popup);
+    popup.appendChild(closeBtn);
+    document.body.appendChild(popup);
+}
+
+function showLocals(cityName) {
+    let locals = game.locations[cityName].locals;
+    let message = locals.length === 0 ? "No locals here yet." : "";
+    locals.forEach((local, idx) => {
+        message += `Local ${idx+1}:\n  Manager: ${local.manager}\n  Employees: ${local.employees.length}\n  Resources: ${local.resources}\n\n`;
+    });
+    alert(`${cityName} Locals:\n\n${message}`);
+}
+
+function hireStaff() {
+    let cityName = prompt("City:", locationNames[0]);
+    if (!game.locations[cityName]) { log("Invalid city."); return; }
+    let manager = prompt("Manager name:", "Manager");
+    let numEmployees = parseInt(prompt("Number of employees:", "1"));
+    if (isNaN(numEmployees) || numEmployees < 1) { log("Invalid number of employees."); return; }
+
+    game.locations[cityName].locals.push({
+        manager: manager,
+        employees: Array(numEmployees).fill("Employee"),
+        resources: 0
+    });
+    log(`Hired ${numEmployees} employees under manager ${manager} in ${cityName}.`);
+}
+
+function buyResources() {
+    let cityName = prompt("City:", locationNames[0]);
+    if (!game.locations[cityName] || game.locations[cityName].locals.length === 0) { log("Invalid city or no locals."); return; }
+    let numResources = parseInt(prompt("Number of resources:", "1"));
+    if (isNaN(numResources) || numResources < 1) return;
+
+    let localsList = game.locations[cityName].locals;
+    for (let i = 0; i < numResources; i++) {
+        localsList[i % localsList.length].resources += 1;
+    }
+    log(`Bought ${numResources} resources for ${cityName}.`);
+}
+
+function saveGame() {
+    localStorage.setItem("businessGameSave", JSON.stringify(game));
+    log("Game saved.");
+}
+
+function loadGame() {
+    let data = localStorage.getItem("businessGameSave");
+    if (data) {
+        game = JSON.parse(data);
+        updateInfo();
+        log("Game loaded.");
+    } else {
+        log("No saved game found.");
+    }
+}
+
+// ---------------- Initialize ----------------
+updateInfo();
+log("Welcome to the Business Game!");
+</script>
+</body>
+</html>
